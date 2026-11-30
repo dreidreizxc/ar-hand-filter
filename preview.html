@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AR Hand Filter</title>
+<style>
+  :root {
+    --black: #000;
+    --white: #fff;
+    --yellow: #ffe156;
+    --pink: #ff6b9d;
+    --blue: #5b8dff;
+    --green: #7cff6b;
+    --orange: #ff9f43;
+    --border: 3px solid var(--black);
+    --shadow: 4px 4px 0 var(--black);
+    --shadow-lg: 6px 6px 0 var(--black);
+    --mono: 'Consolas', 'Courier New', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--white);
+    color: var(--black);
+    font-family: var(--mono);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+
+  /* NAV */
+  nav {
+    border-bottom: var(--border);
+    padding: 14px 0;
+    position: sticky;
+    top: 0;
+    background: var(--yellow);
+    z-index: 100;
+  }
+  nav .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  nav .brand {
+    font-weight: 900;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  nav .links { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav .links a {
+    color: var(--black);
+    text-decoration: none;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 4px 10px;
+    border: 2px solid var(--black);
+    background: var(--white);
+    transition: background 0.1s, transform 0.1s;
+  }
+  nav .links a:hover {
+    background: var(--black);
+    color: var(--white);
+    transform: translate(-2px, -2px);
+    box-shadow: 2px 2px 0 var(--black);
+  }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 60px 0 50px;
+    border-bottom: var(--border);
+  }
+  .hero h1 {
+    font-size: 3rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+    line-height: 1.1;
+  }
+  .hero .tagline {
+    font-size: 0.9rem;
+    max-width: 520px;
+    margin: 0 auto 24px;
+    color: #333;
+  }
+  .status {
+    display: inline-block;
+    padding: 6px 16px;
+    border: var(--border);
+    background: var(--green);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    box-shadow: var(--shadow);
+  }
+
+  /* SECTION HEADERS */
+  section { padding: 40px 0; border-bottom: var(--border); }
+  section:last-of-type { border-bottom: none; }
+  section h2 {
+    font-size: 1.3rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+    padding: 8px 14px;
+    display: inline-block;
+    border: var(--border);
+  }
+  section h2.yellow { background: var(--yellow); }
+  section h2.pink { background: var(--pink); color: var(--white); }
+  section h2.blue { background: var(--blue); color: var(--white); }
+  section h2.green { background: var(--green); }
+  section h2.orange { background: var(--orange); }
+
+  /* ARCHITECTURE */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .arch-card {
+    border: var(--border);
+    padding: 16px;
+    background: var(--white);
+    box-shadow: var(--shadow);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .arch-card:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: var(--shadow-lg);
+  }
+  .arch-card h3 {
+    font-size: 0.8rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    background: var(--yellow);
+    display: inline-block;
+    padding: 2px 6px;
+    border: 2px solid var(--black);
+  }
+  .arch-card p {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: #333;
+  }
+
+  /* FILE TREE */
+  .file-tree {
+    border: var(--border);
+    padding: 20px;
+    font-size: 0.78rem;
+    line-height: 1.8;
+    overflow-x: auto;
+    background: #f9f9f9;
+    box-shadow: var(--shadow);
+  }
+  .file-tree .dir { font-weight: 900; }
+  .file-tree .file { font-weight: 400; }
+  .file-tree .desc { color: #888; }
+
+  /* FILTERS */
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+  .filter-chip {
+    border: var(--border);
+    padding: 14px 10px;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: var(--white);
+    box-shadow: var(--shadow);
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+  .filter-chip:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-lg);
+  }
+  .filter-chip .num {
+    display: block;
+    font-size: 0.65rem;
+    color: #999;
+    margin-bottom: 2px;
+  }
+  .filter-chip .effect {
+    display: block;
+    font-size: 0.65rem;
+    color: #666;
+    font-weight: 400;
+    margin-top: 4px;
+    font-style: italic;
+  }
+  .filter-chip .swatch {
+    display: block;
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 0;
+  }
+  .filter-note {
+    margin-top: 14px;
+    font-size: 0.78rem;
+    text-align: center;
+    color: #666;
+  }
+  .filter-note code {
+    background: var(--yellow);
+    padding: 2px 6px;
+    border: 2px solid var(--black);
+    font-weight: 700;
+  }
+
+  /* PORTALS */
+  .portal-demo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .portal-card {
+    border: var(--border);
+    padding: 24px 20px;
+    text-align: center;
+    background: var(--white);
+    box-shadow: var(--shadow);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .portal-card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-lg);
+  }
+  .portal-card .icon {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    line-height: 1;
+  }
+  .portal-card h3 {
+    font-size: 0.9rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .portal-card p {
+    font-size: 0.75rem;
+    color: #444;
+    line-height: 1.4;
+  }
+  .portal-card .tech-tag {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 3px 8px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    border: 2px solid var(--black);
+    background: var(--yellow);
+  }
+
+  /* GESTURES */
+  .gesture-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .gesture-card {
+    border: var(--border);
+    padding: 20px;
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+  .gesture-card h3 {
+    font-size: 1rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    background: var(--pink);
+    color: var(--white);
+    display: inline-block;
+    padding: 2px 8px;
+  }
+  .gesture-card p {
+    font-size: 0.8rem;
+    color: #333;
+  }
+
+  /* CONTROLS TABLE */
+  .controls-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: var(--border);
+    box-shadow: var(--shadow);
+  }
+  .controls-table th, .controls-table td {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 0.8rem;
+    border-bottom: var(--border);
+  }
+  .controls-table th {
+    background: var(--blue);
+    color: var(--white);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+  }
+  .controls-table tr:last-child td { border-bottom: none; }
+  .controls-table tr:hover td { background: #f5f5f5; }
+  .key-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 2px solid var(--black);
+    font-weight: 900;
+    font-size: 0.8rem;
+    background: var(--yellow);
+  }
+
+  /* SETUP */
+  .setup-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .setup-block {
+    border: var(--border);
+    padding: 20px;
+    background: var(--white);
+    box-shadow: var(--shadow);
+  }
+  .setup-block h3 {
+    font-size: 0.85rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    background: var(--green);
+    display: inline-block;
+    padding: 2px 8px;
+  }
+  .setup-block code {
+    display: block;
+    background: var(--black);
+    color: var(--green);
+    padding: 14px 16px;
+    font-size: 0.8rem;
+    overflow-x: auto;
+    white-space: pre;
+    line-height: 1.6;
+    border: 2px solid var(--black);
+  }
+  .setup-note {
+    font-size: 0.78rem;
+    color: #555;
+    margin-top: 8px;
+    padding: 10px;
+    border-left: 4px solid var(--black);
+    background: #f5f5f5;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 30px 0;
+    font-size: 0.75rem;
+    border-top: var(--border);
+    margin-top: 20px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  footer .highlight {
+    background: var(--yellow);
+    padding: 2px 6px;
+    border: 2px solid var(--black);
+    display: inline-block;
+    margin-top: 6px;
+  }
+
+  /* ANIMATIONS */
+  @keyframes glow-pulse {
+    0%, 100% { box-shadow: var(--shadow), 0 0 8px rgba(91,141,255,0.3); }
+    50% { box-shadow: var(--shadow), 0 0 16px rgba(91,141,255,0.6); }
+  }
+  .portal-card:hover {
+    animation: glow-pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes sw-shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  .filter-chip:hover .swatch {
+    animation: sw-shimmer 1.5s linear infinite;
+    background-size: 200% 100%;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="container">
+    <span class="brand">AR HAND FILTER</span>
+    <div class="links">
+      <a href="#arch">Arch</a>
+      <a href="#filters">Filters</a>
+      <a href="#portals">Portals</a>
+      <a href="#ctrl">Controls</a>
+      <a href="#setup">Setup</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- HERO -->
+  <section class="hero">
+    <h1>AR HAND<br>FILTER</h1>
+    <p class="tagline">Real-time webcam AR. Hand gestures control retro filters. Dynamic portal effects around your hands.</p>
+    <div class="status">10 FILTERS VERIFIED — READY</div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section id="arch">
+    <h2 class="yellow">Architecture</h2>
+    <div class="arch-grid">
+      <div class="arch-card">
+        <h3>config/settings.py</h3>
+        <p>Centralized dataclass. Camera, thresholds, cooldowns, UI toggles.</p>
+      </div>
+      <div class="arch-card">
+        <h3>core/camera.py</h3>
+        <p>Webcam init. Mirrored capture. Multi-camera probing and live switching. Error recovery.</p>
+      </div>
+      <div class="arch-card">
+        <h3>core/hand_tracker.py</h3>
+        <p>MediaPipe 1.0+ Tasks API. 2 hands. 21 landmarks each.</p>
+      </div>
+      <div class="arch-card">
+        <h3>core/gesture_detector.py</h3>
+        <p>Pinch. Flick. Fist. Rotation. Bowtie. Cooldown timers.</p>
+      </div>
+      <div class="arch-card">
+        <h3>core/portal_processor.py</h3>
+        <p>Fixed-order quad that twists into a bowtie on rotation. Polygon mask compositing.</p>
+      </div>
+      <div class="arch-card">
+        <h3>filters/filter_bank.py</h3>
+        <p>Registry pattern. 10 effects. Each: ROI in, BGR out.</p>
+      </div>
+      <div class="arch-card">
+        <h3>ui/hud.py</h3>
+        <p>Mode. Filter name. FPS. Hand count. Notifications.</p>
+      </div>
+      <div class="arch-card">
+        <h3>utils/</h3>
+        <p>Geometry. FPS counter. Screenshot saving.</p>
+      </div>
+    </div>
+
+    <div class="file-tree">
+<span class="dir">ar-hand-filter/</span>
+├── <span class="file">main.py</span> <span class="desc"># loop, keys, gestures</span>
+├── <span class="file">requirements.txt</span>
+├── <span class="file">hand_landmarker.task</span> <span class="desc"># MediaPipe model</span>
+├── <span class="dir">config/</span>
+│   └── <span class="file">settings.py</span>
+├── <span class="dir">core/</span>
+│   ├── <span class="file">camera.py</span>
+│   ├── <span class="file">hand_tracker.py</span>
+│   ├── <span class="file">gesture_detector.py</span>
+│   └── <span class="file">portal_processor.py</span>
+├── <span class="dir">filters/</span>
+│   └── <span class="file">filter_bank.py</span>
+├── <span class="dir">ui/</span>
+│   └── <span class="file">hud.py</span>
+└── <span class="dir">utils/</span>
+    ├── <span class="file">geometry.py</span>
+    ├── <span class="file">fps.py</span>
+    └── <span class="file">screenshot.py</span>
+    </div>
+  </section>
+
+  <!-- FILTERS -->
+  <section id="filters">
+    <h2 class="pink">Filters — 10 Effects</h2>
+    <div class="filter-grid">
+      <div class="filter-chip" style="border-color:#FF5A00;"><span class="num">01</span>Thermal<span class="effect">JET colourmap</span><span class="swatch" style="background:#FF5A00;"></span></div>
+      <div class="filter-chip" style="border-color:#AAAAAA;"><span class="num">02</span>Sketch<span class="effect">Pencil drawing</span><span class="swatch" style="background:#AAAAAA;"></span></div>
+      <div class="filter-chip" style="border-color:#9650D2;"><span class="num">03</span>Pixelate<span class="effect">Mosaic blocks</span><span class="swatch" style="background:#9650D2;"></span></div>
+      <div class="filter-chip" style="border-color:#FF148C;"><span class="num">04</span>Glitch<span class="effect">RGB channel shift</span><span class="swatch" style="background:#FF148C;"></span></div>
+      <div class="filter-chip" style="border-color:#888;"><span class="num">05</span>Invert<span class="effect">Colour negative</span><span class="swatch" style="background:#FFFFFF;border:1px solid #ccc;"></span></div>
+      <div class="filter-chip" style="border-color:#00FFFF;"><span class="num">06</span>Edge Detect<span class="effect">Canny edges</span><span class="swatch" style="background:#00FFFF;"></span></div>
+      <div class="filter-chip" style="border-color:#D2BEEB;"><span class="num">07</span>Blur<span class="effect">Gaussian blur</span><span class="swatch" style="background:#D2BEEB;"></span></div>
+      <div class="filter-chip" style="border-color:#FFD73C;"><span class="num">08</span>Cartoon<span class="effect">Cel-shaded look</span><span class="swatch" style="background:#FFD73C;"></span></div>
+      <div class="filter-chip" style="border-color:#D2EBFF;"><span class="num">09</span>Glass<span class="effect">Frosted refraction</span><span class="swatch" style="background:#D2EBFF;"></span></div>
+      <div class="filter-chip" style="border-color:#3CFF5A;"><span class="num">10</span>ASCII<span class="effect">Green terminal art</span><span class="swatch" style="background:#3CFF5A;"></span></div>
+    </div>
+    <p class="filter-note">Add new filters with <code>@_register("Name")</code> in filter_bank.py — the swatch above is its actual portal border colour</p>
+  </section>
+
+  <!-- PORTALS -->
+  <section id="portals">
+    <h2 class="blue">Portal Modes</h2>
+    <div class="portal-demo">
+      <div class="portal-card">
+        <div class="icon">◇</div>
+        <h3>Quad</h3>
+        <p>Index tip + thumb tip from each hand, fixed corner order. Expanded 15% for presence.</p>
+        <span class="tech-tag">fixed order · expand · polygon mask</span>
+      </div>
+      <div class="portal-card">
+        <div class="icon">⋈</div>
+        <h3>Twist / Bowtie</h3>
+        <p>Same portal — rotate a hand and the fixed order carries the quad through a continuous twist into a self-intersecting bowtie. Border colour is per-filter throughout.</p>
+        <span class="tech-tag">continuous twist · fillPoly · no discrete toggle</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- GESTURES -->
+  <section>
+    <h2 class="orange">Gesture Controls</h2>
+    <div class="gesture-list">
+      <div class="gesture-card">
+        <h3>Pinch</h3>
+        <p>Thumb + index close together. Cycles to next filter. Cooldown prevents rapid switching.</p>
+      </div>
+      <div class="gesture-card">
+        <h3>Flick — Left Hand</h3>
+        <p>Fast sideways wrist movement, tracked frame-to-frame per hand. Previous filter. Own cooldown, independent of the right hand's.</p>
+      </div>
+      <div class="gesture-card">
+        <h3>Flick — Right Hand</h3>
+        <p>Same motion, right hand. Next filter.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- KEYBOARD -->
+  <section id="ctrl">
+    <h2 class="yellow">Keyboard Controls</h2>
+    <table class="controls-table">
+      <thead><tr><th>Key</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td><span class="key-badge">N</span></td><td>Next filter</td></tr>
+        <tr><td><span class="key-badge">P</span></td><td>Previous filter</td></tr>
+        <tr><td><span class="key-badge">C</span></td><td>Switch camera</td></tr>
+        <tr><td><span class="key-badge">H</span></td><td>Hand landmarks on/off</td></tr>
+        <tr><td><span class="key-badge">S</span></td><td>Screenshot (timestamped PNG)</td></tr>
+        <tr><td><span class="key-badge">V</span></td><td>Virtual camera output</td></tr>
+        <tr><td><span class="key-badge">R</span></td><td>Reset all</td></tr>
+        <tr><td><span class="key-badge">Q / ESC</span></td><td>Exit</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SETUP -->
+  <section id="setup">
+    <h2 class="green">Quick Start</h2>
+    <div class="setup-steps">
+      <div class="setup-block">
+        <h3>1 — Navigate to project</h3>
+        <code>cd /d C:\Users\Andrei San Juan\OneDrive\Documents\projects101\ar-hand-filter</code>
+      </div>
+      <div class="setup-block">
+        <h3>2 — Run</h3>
+        <code>python main.py</code>
+      </div>
+    </div>
+    <div class="setup-note">
+      Requires: Python 3.10+, OpenCV, MediaPipe 1.0+, NumPy, webcam.<br>
+      No paid APIs. No cloud. Everything runs locally.
+    </div>
+  </section>
+
+  <footer>
+    AR Hand Filter — OpenCV + MediaPipe + NumPy<br>
+    <span class="highlight">Fully local / No cloud / No paid APIs</span>
+  </footer>
+
+</div>
+
+<script>
+document.querySelectorAll('nav a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const el = document.querySelector(a.getAttribute('href'));
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+</script>
+
+</body>
+</html>
